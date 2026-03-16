@@ -10,7 +10,7 @@ import { RootStackParamList } from "../navigation/type";
 import { useNavigation } from "@react-navigation/native";
 
 const API_BASE_URL =
-    process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://192.168.100.30:5020";
+    process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://164.92.206.164:5020";
 
 // Quick actions mapped to exact screens
 const quickActions: {

@@ -17,7 +17,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/type";
 
-const API_BASE_URL = "http://192.168.100.30:5020";
+const API_BASE_URL = "http://164.92.206.164:5020";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "scan">;
 

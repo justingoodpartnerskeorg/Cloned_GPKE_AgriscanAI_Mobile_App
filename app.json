@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "AgriScanAI",
-    "slug": "AgriScanAI",
+    "name": "AgriScanAIMobileApp",
+    "slug": "agriscanaimobileapp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/agriscan_icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
@@ -22,7 +22,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.AgriScanAI"
+      "package": "com.gp2026.agriscanai"
     },
     "web": {
       "favicon": "./assets/favicon.png"

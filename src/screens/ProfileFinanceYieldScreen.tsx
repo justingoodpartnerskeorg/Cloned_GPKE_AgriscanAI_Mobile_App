@@ -13,7 +13,7 @@ import { Picker } from "@react-native-picker/picker";
 import ScreenContainer from "../components/layout/ScreenContainer";
 import { AuthService } from "../services/auth";
 
-const API = "http://192.168.100.30:5020";
+const API = "http://164.92.206.164:5020";
 
 /* ---------------- TYPES ---------------- */
 

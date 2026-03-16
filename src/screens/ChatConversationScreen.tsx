@@ -28,7 +28,7 @@ export default function ChatConversationScreen() {
 
     const startConversation = async () => {
         try {
-            const res = await fetch("http://192.168.100.30:5020/chat/conversations", {
+            const res = await fetch("http://164.92.206.164:5020/chat/conversations", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ farmer_id: farmerId })
@@ -60,7 +60,7 @@ export default function ChatConversationScreen() {
                 activeConversationId = await startConversation();
             }
 
-            const res = await fetch("http://192.168.100.30:5020/chat/message", {
+            const res = await fetch("http://164.92.206.164:5020/chat/message", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
