@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ScanStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+enum DiagnosisMethod {
+  image
+  symptom
+  hybrid
+}
+
+model FarmerRegistration {
+  id          Int     @id @default(autoincrement())
+  firstName   String? @map("FirstName") @db.VarChar(100)
+  middleName  String? @map("MiddleName") @db.VarChar(100)
+  surname     String? @map("Surname") @db.VarChar(100)
+  username    String  @unique(map: "username") @db.VarChar(50)
+  password    String  @db.VarChar(255)
+  countyId    Int     @map("county_id")
+  subcountyId Int     @map("subcounty_id")
+  status      String  @default("Active") @map("Status") @db.VarChar(50)
+
+  scans Scan[]
+
+  @@map("FarmerRegistration")
+}
+
+model Scan {
+  id            BigInt      @id @default(autoincrement())
+  farmerId      Int         @map("farmer_id")
+  cropTypeId    Int         @map("crop_type_id")
+  imageUrl      String?     @map("image_url") @db.Text
+  imageMetaData Json?       @map("image_meta_data")
+  geolocation   String?     @db.VarChar(255)
+  deviceTypeId  Int?        @map("device_type_id")
+  createdOn     DateTime?   @default(now()) @map("created_on") @db.DateTime(0)
+  status        ScanStatus  @default(pending)
+
+  farmer    FarmerRegistration @relation(fields: [farmerId], references: [id], map: "fk_scan_farmer")
+  diagnoses ScanDiagnosis[]
+  symptoms  ScanSymptom[]
+
+  @@index([farmerId], map: "fk_scan_farmer")
+  @@index([cropTypeId], map: "fk_scan_crop")
+  @@index([deviceTypeId], map: "fk_scan_device")
+  @@map("Scan")
+}
+
+model ScanDiagnosis {
+  id              BigInt          @id @default(autoincrement())
+  scanId          BigInt          @map("scan_id")
+  diseaseId       BigInt          @map("disease_id")
+  confidenceScore Decimal         @map("confidence_score") @db.Decimal(5, 2)
+  createdOn       DateTime?       @default(now()) @map("created_on") @db.DateTime(0)
+  diagnosisMethod DiagnosisMethod @default(image) @map("diagnosis_method")
+
+  scan Scan @relation(fields: [scanId], references: [id], onDelete: Cascade, map: "fk_diag_scan")
+
+  @@index([scanId], map: "fk_diag_scan")
+  @@index([diseaseId], map: "fk_diag_disease")
+  @@map("ScanDiagnosis")
+}
+
+model ScanSymptom {
+  id            BigInt    @id @default(autoincrement())
+  scanId        BigInt    @map("scan_id")
+  symptomId     BigInt    @map("symptom_id")
+  detectedScore Decimal?  @map("detected_score") @db.Decimal(5, 2)
+  createdOn     DateTime? @default(now()) @map("created_on") @db.DateTime(0)
+
+  scan Scan @relation(fields: [scanId], references: [id], map: "ScanSymptom_ibfk_1")
+
+  @@index([scanId], map: "scan_id")
+  @@index([symptomId], map: "symptom_id")
+  @@map("ScanSymptom")
+}
