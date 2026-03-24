@@ -27,6 +27,7 @@ export type RegisterPayload = {
     county_id: number;
     subcounty_id: number;
     tenant_serial_code: string;
+    farm_size?: number;
 };
 
 /* ---------------- LOGIN TYPES ---------------- */

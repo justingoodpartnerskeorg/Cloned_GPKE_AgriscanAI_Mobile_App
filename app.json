@@ -22,7 +22,10 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.gp2026.agriscanai"
+      "package": "com.agrigp2026.agriscanai",
+      "usesCleartextTraffic": true,
+      "permissions": ["INTERNET"],
+      "networkSecurityConfig": "./network_security_config.xml"
     },
     "web": {
       "favicon": "./assets/favicon.png"

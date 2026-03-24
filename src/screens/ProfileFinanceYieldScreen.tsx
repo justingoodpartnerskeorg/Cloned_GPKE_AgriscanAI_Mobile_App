@@ -13,7 +13,7 @@ import { Picker } from "@react-native-picker/picker";
 import ScreenContainer from "../components/layout/ScreenContainer";
 import { AuthService } from "../services/auth";
 
-const API = "http://164.92.206.164:5020";
+const API = "http://62.12.113.25";
 
 /* ---------------- TYPES ---------------- */
 
@@ -128,6 +128,21 @@ export default function ProfileFinanceYieldScreen() {
 
     async function submitFinancialEntry() {
 
+        if (!category.trim()) {
+            alert("Please enter a category");
+            return;
+        }
+
+        if (!amount.trim()) {
+            alert("Please enter an amount");
+            return;
+        }
+
+        if (!entryDate.trim()) {
+            alert("Please enter a date");
+            return;
+        }
+
         const res = await fetch(
             `${API}/profile/add-financial-entry/${farmerId}?created_by_id=${createdById}`,
             {
@@ -149,6 +164,7 @@ export default function ProfileFinanceYieldScreen() {
 
             setFinancialModal(false);
 
+            setEntryType("Expense");
             setCategory("");
             setAmount("");
             setEntryDate("");
@@ -173,6 +189,16 @@ export default function ProfileFinanceYieldScreen() {
             alert("Please select a crop");
             return;
 
+        }
+
+        if (!quantity.trim()) {
+            alert("Please enter quantity");
+            return;
+        }
+
+        if (!recordDate.trim()) {
+            alert("Please enter a date");
+            return;
         }
 
         const payload = {
@@ -311,35 +337,42 @@ export default function ProfileFinanceYieldScreen() {
 
                             <View style={styles.summaryCard}>
                                 <Text style={styles.summaryTitle}>Income</Text>
-                                <Text style={styles.summaryValue}>{financialSummary.Income}</Text>
+                                <Text style={styles.summaryValue}>KES {financialSummary.Income}</Text>
                             </View>
 
                             <View style={styles.summaryCard}>
                                 <Text style={styles.summaryTitle}>Expenses</Text>
-                                <Text style={styles.summaryValue}>{financialSummary.Expenses}</Text>
+                                <Text style={styles.summaryValue}>KES {financialSummary.Expenses}</Text>
                             </View>
 
                             <View style={styles.summaryCard}>
                                 <Text style={styles.summaryTitle}>Balance</Text>
-                                <Text style={styles.summaryValue}>{financialSummary.Balance}</Text>
+                                <Text style={styles.summaryValue}>KES {financialSummary.Balance}</Text>
                             </View>
 
                         </View>
 
-                        {financialEntries.map((e, i) => (
-
-                            <View key={i} style={styles.entryCard}>
-
-                                <Text style={styles.entryTitle}>
-                                    {e.EntryType} - {e.Category}
-                                </Text>
-
-                                <Text>KES {e.Amount}</Text>
-                                <Text>{e.EntryDate}</Text>
-
+                        {financialEntries.length === 0 ? (
+                            <View style={styles.emptyCard}>
+                                <Text style={styles.emptyText}>No financial entries yet. Tap the button below to add your first entry.</Text>
                             </View>
+                        ) : (
+                            financialEntries.map((e, i) => (
 
-                        ))}
+                                <View key={i} style={styles.entryCard}>
+
+                                    <Text style={styles.entryTitle}>
+                                        {e.EntryType} - {e.Category}
+                                    </Text>
+
+                                    <Text>KES {e.Amount}</Text>
+                                    <Text>{e.EntryDate}</Text>
+                                    {e.Notes ? <Text style={styles.notesText}>📝 {e.Notes}</Text> : null}
+
+                                </View>
+
+                            ))
+                        )}
 
                         <Pressable
                             style={styles.addButton}
@@ -358,26 +391,32 @@ export default function ProfileFinanceYieldScreen() {
 
                     <View>
 
-                        {yields.map((y, i) => {
+                        {yields.length === 0 ? (
+                            <View style={styles.emptyCard}>
+                                <Text style={styles.emptyText}>No yield records yet. Tap the button below to record your first yield.</Text>
+                            </View>
+                        ) : (
+                            yields.map((y, i) => {
 
-                            const crop = crops.find(c => c.id === y.CropId);
-                            const cropName = crop ? crop.code_value : y.CropId;
+                                const crop = crops.find(c => c.id === y.CropId);
+                                const cropName = crop ? crop.code_value : y.CropId;
 
-                            return (
+                                return (
 
-                                <View key={i} style={styles.entryCard}>
+                                    <View key={i} style={styles.entryCard}>
 
-                                    <Text style={styles.entryTitle}>{cropName}</Text>
+                                        <Text style={styles.entryTitle}>{cropName}</Text>
 
-                                    <Text>{y.Quantity} kg</Text>
+                                        <Text>{y.Quantity} kg</Text>
 
-                                    <Text>{new Date(y.Date).toDateString()}</Text>
+                                        <Text>{new Date(y.Date).toDateString()}</Text>
 
-                                </View>
+                                    </View>
 
-                            );
+                                );
 
-                        })}
+                            })
+                        )}
 
                         <Pressable
                             style={styles.addButton}
@@ -396,6 +435,88 @@ export default function ProfileFinanceYieldScreen() {
 
                 {/* ---------------- MODALS ---------------- */}
 
+                {/* Financial Modal */}
+
+                <Modal visible={financialModal} animationType="slide" transparent>
+
+                    <View style={styles.modalContainer}>
+
+                        <View style={styles.modalContent}>
+
+                            <Text style={styles.modalTitle}>Add Financial Entry</Text>
+
+                            <Text style={styles.modalLabel}>Entry Type</Text>
+                            <Picker
+                                selectedValue={entryType}
+                                onValueChange={(value) => setEntryType(value)}
+                                style={styles.picker}
+                            >
+                                <Picker.Item label="Expense" value="Expense" />
+                                <Picker.Item label="Income" value="Income" />
+                            </Picker>
+
+                            <Text style={styles.modalLabel}>Category</Text>
+                            <TextInput
+                                placeholder="e.g., Seeds, Fertilizer, Equipment, Crop Sales"
+                                value={category}
+                                onChangeText={setCategory}
+                                style={styles.modalInput}
+                            />
+
+                            <Text style={styles.modalLabel}>Amount (KES)</Text>
+                            <TextInput
+                                placeholder="Enter amount"
+                                value={amount}
+                                onChangeText={setAmount}
+                                keyboardType="numeric"
+                                style={styles.modalInput}
+                            />
+
+                            <Text style={styles.modalLabel}>Date</Text>
+                            <TextInput
+                                placeholder="YYYY-MM-DD"
+                                value={entryDate}
+                                onChangeText={setEntryDate}
+                                style={styles.modalInput}
+                            />
+
+                            <Text style={styles.modalLabel}>Notes (Optional)</Text>
+                            <TextInput
+                                placeholder="Additional notes"
+                                value={notes}
+                                onChangeText={setNotes}
+                                style={styles.modalInput}
+                                multiline
+                                numberOfLines={3}
+                            />
+
+                            <Pressable
+                                style={styles.modalButton}
+                                onPress={submitFinancialEntry}
+                            >
+                                <Text style={styles.modalButtonText}>Submit</Text>
+                            </Pressable>
+
+                            <Pressable
+                                style={[styles.modalButton, styles.cancelButton]}
+                                onPress={() => {
+                                    setFinancialModal(false);
+                                    setEntryType("Expense");
+                                    setCategory("");
+                                    setAmount("");
+                                    setEntryDate("");
+                                    setNotes("");
+                                }}
+                            >
+                                <Text style={styles.modalButtonText}>Cancel</Text>
+                            </Pressable>
+
+                        </View>
+
+                    </View>
+
+                </Modal>
+
                 {/* Yield Modal */}
 
                 <Modal visible={yieldModal} animationType="slide" transparent>
@@ -406,12 +527,12 @@ export default function ProfileFinanceYieldScreen() {
 
                             <Text style={styles.modalTitle}>Record Yield</Text>
 
+                            <Text style={styles.modalLabel}>Select Crop</Text>
                             <Picker
                                 selectedValue={selectedCrop}
                                 onValueChange={(value) => setSelectedCrop(value)}
-                                style={{ width: "100%", marginBottom: 10 }}
+                                style={styles.picker}
                             >
-
                                 <Picker.Item label="Select Crop" value={null} />
 
                                 {crops.map((c) => (
@@ -426,16 +547,18 @@ export default function ProfileFinanceYieldScreen() {
 
                             </Picker>
 
+                            <Text style={styles.modalLabel}>Quantity (kg)</Text>
                             <TextInput
-                                placeholder="Quantity"
+                                placeholder="Enter quantity in kilograms"
                                 value={quantity}
                                 onChangeText={setQuantity}
                                 keyboardType="numeric"
                                 style={styles.modalInput}
                             />
 
+                            <Text style={styles.modalLabel}>Date</Text>
                             <TextInput
-                                placeholder="Date (YYYY-MM-DD)"
+                                placeholder="YYYY-MM-DD"
                                 value={recordDate}
                                 onChangeText={setRecordDate}
                                 style={styles.modalInput}
@@ -445,18 +568,19 @@ export default function ProfileFinanceYieldScreen() {
                                 style={styles.modalButton}
                                 onPress={submitYield}
                             >
-
                                 <Text style={styles.modalButtonText}>Submit</Text>
-
                             </Pressable>
 
                             <Pressable
-                                style={[styles.modalButton, { backgroundColor: "#aaa" }]}
-                                onPress={() => setYieldModal(false)}
+                                style={[styles.modalButton, styles.cancelButton]}
+                                onPress={() => {
+                                    setYieldModal(false);
+                                    setSelectedCrop(null);
+                                    setQuantity("");
+                                    setRecordDate("");
+                                }}
                             >
-
                                 <Text style={styles.modalButtonText}>Cancel</Text>
-
                             </Pressable>
 
                         </View>
@@ -529,7 +653,9 @@ const styles = StyleSheet.create({
     },
 
     summaryTitle: {
-        color: "#777"
+        color: "#777",
+        fontSize: 12,
+        marginBottom: 4
     },
 
     summaryValue: {
@@ -546,7 +672,15 @@ const styles = StyleSheet.create({
 
     entryTitle: {
         fontWeight: "bold",
-        marginBottom: 4
+        marginBottom: 4,
+        fontSize: 16
+    },
+
+    notesText: {
+        color: "#666",
+        fontSize: 12,
+        marginTop: 6,
+        fontStyle: "italic"
     },
 
     addButton: {
@@ -559,7 +693,8 @@ const styles = StyleSheet.create({
 
     addText: {
         color: "#fff",
-        fontWeight: "bold"
+        fontWeight: "bold",
+        fontSize: 16
     },
 
     instructionCard: {
@@ -575,6 +710,20 @@ const styles = StyleSheet.create({
         lineHeight: 20
     },
 
+    emptyCard: {
+        backgroundColor: "#f9f9f9",
+        padding: 20,
+        borderRadius: 10,
+        alignItems: "center",
+        marginBottom: 16
+    },
+
+    emptyText: {
+        color: "#888",
+        fontSize: 14,
+        textAlign: "center"
+    },
+
     modalContainer: {
         flex: 1,
         backgroundColor: "rgba(0,0,0,0.5)",
@@ -587,13 +736,23 @@ const styles = StyleSheet.create({
         backgroundColor: "#fff",
         padding: 20,
         borderRadius: 12,
-        width: "100%"
+        width: "100%",
+        maxHeight: "90%"
     },
 
     modalTitle: {
-        fontSize: 18,
+        fontSize: 20,
         fontWeight: "bold",
-        marginBottom: 12
+        marginBottom: 16,
+        textAlign: "center",
+        color: "#2a7a31"
+    },
+
+    modalLabel: {
+        fontSize: 14,
+        fontWeight: "600",
+        marginBottom: 6,
+        color: "#333"
     },
 
     modalInput: {
@@ -601,7 +760,15 @@ const styles = StyleSheet.create({
         borderColor: "#ccc",
         borderRadius: 8,
         padding: 10,
-        marginBottom: 10
+        marginBottom: 16,
+        fontSize: 14
+    },
+
+    picker: {
+        width: "100%",
+        marginBottom: 16,
+        backgroundColor: "#f9f9f9",
+        borderRadius: 8
     },
 
     modalButton: {
@@ -612,9 +779,14 @@ const styles = StyleSheet.create({
         marginBottom: 10
     },
 
+    cancelButton: {
+        backgroundColor: "#aaa"
+    },
+
     modalButtonText: {
         color: "#fff",
-        fontWeight: "bold"
+        fontWeight: "bold",
+        fontSize: 16
     }
 
 });

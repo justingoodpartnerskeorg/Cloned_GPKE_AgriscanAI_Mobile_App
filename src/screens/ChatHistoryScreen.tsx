@@ -9,7 +9,7 @@ export default function ChatHistoryScreen() {
     const [conversations, setConversations] = useState<any[]>([]);
 
     useEffect(() => {
-        fetch("http://164.92.206.164:5020/chat/conversations?farmer_id=25")
+        fetch("http://62.12.113.25/chat/conversations?farmer_id=25")
             .then(res => res.json())
             .then(setConversations)
             .catch(console.error);

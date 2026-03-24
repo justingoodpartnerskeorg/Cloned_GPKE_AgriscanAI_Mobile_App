@@ -13,7 +13,7 @@ import ScreenContainer from "../components/layout/ScreenContainer";
 import { AuthService } from "../services/auth";
 
 const API_BASE =
-    process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://192.168.100.30:5020";
+    process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://62.12.113.25";
 
 export default function CarbonEmissionAndSequestrationScreen() {
 
@@ -31,8 +31,8 @@ export default function CarbonEmissionAndSequestrationScreen() {
             </ScreenContainer>
         );
     }
-    const today = new Date();
 
+    const today = new Date();
     const [month, setMonth] = useState(today.getMonth() + 1);
     const [year, setYear] = useState(today.getFullYear());
 
@@ -49,6 +49,13 @@ export default function CarbonEmissionAndSequestrationScreen() {
     const [selectedSequestrationType, setSelectedSequestrationType] = useState<number | null>(null);
 
     const [loading, setLoading] = useState(true);
+
+    // ✅ ADDED MONTH LABELS HERE
+    const months = [
+        "January", "February", "March", "April",
+        "May", "June", "July", "August",
+        "September", "October", "November", "December"
+    ];
 
     useEffect(() => {
         loadInitialData();
@@ -95,10 +102,10 @@ export default function CarbonEmissionAndSequestrationScreen() {
     };
 
     const submitActivity = async () => {
-        if (!selectedActivityType || !activityValue) return;
+        if (selectedActivityType === null || !activityValue) return;
 
         try {
-            await fetch(`${API_BASE}/api/farmer-activities`, {
+            const res = await fetch(`${API_BASE}/api/farmer-activities`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -110,7 +117,10 @@ export default function CarbonEmissionAndSequestrationScreen() {
                 })
             });
 
+            if (!res.ok) return;
+
             setActivityValue("");
+            setSelectedActivityType(null);
             loadSummaries();
         } catch (err) {
             console.log("Submit activity error", err);
@@ -118,10 +128,10 @@ export default function CarbonEmissionAndSequestrationScreen() {
     };
 
     const submitSequestration = async () => {
-        if (!selectedSequestrationType || !sequestrationValue) return;
+        if (selectedSequestrationType === null || !sequestrationValue) return;
 
         try {
-            await fetch(`${API_BASE}/api/farmer-sequestration-activities`, {
+            const res = await fetch(`${API_BASE}/api/farmer-sequestration-activities`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -133,7 +143,10 @@ export default function CarbonEmissionAndSequestrationScreen() {
                 })
             });
 
+            if (!res.ok) return;
+
             setSequestrationValue("");
+            setSelectedSequestrationType(null);
             loadSummaries();
         } catch (err) {
             console.log("Submit sequestration error", err);
@@ -142,7 +155,11 @@ export default function CarbonEmissionAndSequestrationScreen() {
 
     const totalEmissions = emissionsSummary?.total_co2e ?? 0;
     const totalRemoved = sequestrationSummary?.total_co2e_removed ?? 0;
-    const netImpact = (totalRemoved ?? 0) - (totalEmissions ?? 0);
+    const netImpact = totalRemoved - totalEmissions;
+
+    const emissionsPerAcre = emissionsSummary?.co2e_per_acre ?? 0;
+    const sequestrationPerAcre = sequestrationSummary?.co2e_removed_per_acre ?? 0;
+    const netPerAcre = sequestrationPerAcre - emissionsPerAcre;
 
     if (loading) {
         return (
@@ -157,146 +174,156 @@ export default function CarbonEmissionAndSequestrationScreen() {
         );
     }
 
+    const netColor = netImpact < 0 ? "red" : "green";
+
     return (
         <ScreenContainer
-            headerTitle="Activities and Environmental Impact"
-            headerSubtitle="Accurately track your carbon output"
+            headerTitle="Carbon Impact"
+            headerSubtitle="Your farm's environmental performance"
             activeTab="carbon"
             onTabPress={() => {}}
         >
             <ScrollView>
 
-                {/* Instruction Card */}
-                <View style={styles.instructionCard}>
-                    <Text style={styles.instructionText}>
-                        🌱 In agriculture, carbon emissions come from activities like plowing, fertilization, and machinery use. Carbon sequestration comes from practices like planting trees, cover cropping, and soil management.{"\n\n"}
-                        ➤ Use the inputs below to record your farm's emissions and sequestration activities.
+                {/* ✅ ADDED MONTH/YEAR PICKER HERE */}
+                <View style={styles.card}>
+                    <Text style={styles.title}>📅 Select Period</Text>
+
+                    <Picker
+                        selectedValue={month}
+                        onValueChange={(value) => setMonth(value)}
+                    >
+                        {months.map((m, index) => (
+                            <Picker.Item
+                                key={index}
+                                label={m}
+                                value={index + 1}
+                            />
+                        ))}
+                    </Picker>
+
+                    <Picker
+                        selectedValue={year}
+                        onValueChange={(value) => setYear(value)}
+                    >
+                        {[2022, 2023, 2024, 2025, 2026].map((y) => (
+                            <Picker.Item key={y} label={`${y}`} value={y} />
+                        ))}
+                    </Picker>
+                </View>
+
+                {/* SUMMARY */}
+                <View style={styles.card}>
+                    <Text style={styles.title}>🌍 Net Carbon Impact</Text>
+
+                    <Text style={[styles.bigNumber, { color: netColor }]}>
+                        {netImpact.toFixed(0)} kg CO₂e
+                    </Text>
+
+                    <Text style={styles.netLabel}>
+                        {netImpact < 0
+                            ? "⚠️ Your farm emits more carbon than it removes"
+                            : "🌱 Your farm removes more carbon than it emits"}
+                    </Text>
+
+                    <Text style={{ marginTop: 6 }}>
+                        {netPerAcre.toFixed(1)} kg CO₂e / acre
+                    </Text>
+
+                    <Text style={styles.infoText}>
+                        💡 Emissions = pollution from your farm{"\n"}
+                        💡 Carbon removed = what your farm absorbs{"\n"}
+                        🎯 Goal = remove more than you emit
                     </Text>
                 </View>
 
-                {/* Reporting Period */}
+                {/* EMISSIONS */}
                 <View style={styles.card}>
-                    <Text style={styles.title}>Reporting Period</Text>
+                    <Text style={styles.title}>🚜 Emissions</Text>
 
-                    <View style={styles.row}>
-                        <Text>Month</Text>
-                        <Text>Year</Text>
-                    </View>
-
-                    <View style={styles.row}>
-                        <Picker
-                            selectedValue={month}
-                            style={styles.picker}
-                            onValueChange={(itemValue) => setMonth(itemValue)}
-                        >
-                            {Array.from({ length: 12 }, (_, i) => (
-                                <Picker.Item key={i + 1} label={`${i + 1}`} value={i + 1} />
-                            ))}
-                        </Picker>
-
-                        <Picker
-                            selectedValue={year}
-                            style={styles.picker}
-                            onValueChange={(itemValue) => setYear(itemValue)}
-                        >
-                            {[2023, 2024, 2025, 2026, 2027].map((y) => (
-                                <Picker.Item key={y} label={`${y}`} value={y} />
-                            ))}
-                        </Picker>
-                    </View>
-                </View>
-
-                {/* Emissions */}
-                <View style={styles.card}>
-                    <Text style={styles.title}>🚜 Farm Emissions</Text>
                     <Text style={styles.bigNumber}>
-                        {(totalEmissions ?? 0).toFixed(0)} kg CO₂e
+                        {totalEmissions.toFixed(0)} kg CO₂e
+                    </Text>
+
+                    <Text style={styles.subText}>
+                        {emissionsPerAcre.toFixed(1)} kg CO₂e / acre
                     </Text>
 
                     {emissionsSummary?.breakdown_by_activity?.map((a: any) => (
-                        <Text key={a.activity_type}>
-                            🚜 {a.activity_type}: {(a.co2e ?? 0).toFixed(0)} kg
+                        <Text key={a.activity_type_id}>
+                            🚜 {a.activity_name}: {(a.co2e_value ?? 0).toFixed(0)} kg
                         </Text>
                     ))}
+                </View>
+
+                {/* SEQUESTRATION */}
+                <View style={styles.card}>
+                    <Text style={styles.title}>🌳 Carbon Removed (trees & soil)</Text>
+
+                    <Text style={styles.bigNumber}>
+                        {totalRemoved.toFixed(0)} kg CO₂e
+                    </Text>
+
+                    <Text style={styles.subText}>
+                        {sequestrationPerAcre.toFixed(1)} kg CO₂e / acre
+                    </Text>
+
+                    {sequestrationSummary?.breakdown_by_practice?.map((s: any) => (
+                        <Text key={s.sequestration_type_id}>
+                            🌳 {s.sequestration_name}: {(s.co2e_removed ?? 0).toFixed(0)} kg
+                        </Text>
+                    ))}
+                </View>
+
+                {/* INPUTS */}
+                <View style={styles.card}>
+                    <Text style={styles.title}>➕ Record Activity</Text>
+
+                    <Picker
+                        selectedValue={selectedActivityType}
+                        onValueChange={setSelectedActivityType}
+                    >
+                        <Picker.Item label="Select Activity Type" value={null} />
+                        {activityTypes.map((type) => (
+                            <Picker.Item key={type.id} label={type.name} value={type.id} />
+                        ))}
+                    </Picker>
 
                     <TextInput
-                        placeholder="Activity value"
+                        placeholder="Enter value"
                         value={activityValue}
                         onChangeText={setActivityValue}
                         style={styles.input}
                     />
-
-                    <Text style={styles.label}>Activity Type</Text>
-                    <Picker
-                        selectedValue={selectedActivityType}
-                        onValueChange={(itemValue) => setSelectedActivityType(itemValue)}
-                        style={styles.dropdown}
-                    >
-                        <Picker.Item label="Select Activity Type" value={null} />
-                        {activityTypes.map((type) => (
-                            <Picker.Item
-                                key={type.id}
-                                label={type.name}
-                                value={type.id}
-                            />
-                        ))}
-                    </Picker>
 
                     <Pressable style={styles.addButton} onPress={submitActivity}>
                         <Text style={styles.addText}>+ Record Activity</Text>
                     </Pressable>
                 </View>
 
-                {/* Sequestration */}
                 <View style={styles.card}>
-                    <Text style={styles.title}>🌳 Carbon Sequestration</Text>
-                    <Text style={styles.bigNumber}>
-                        {(totalRemoved ?? 0).toFixed(0)} kg CO₂e removed
-                    </Text>
+                    <Text style={styles.title}>🌳 Record Carbon Removal</Text>
 
-                    {sequestrationSummary?.breakdown_by_practice?.map((s: any) => (
-                        <Text key={s.practice}>
-                            🌳 {s.practice}: {(s.co2e_removed ?? 0).toFixed(0)} kg
-                        </Text>
-                    ))}
+                    <Picker
+                        selectedValue={selectedSequestrationType}
+                        onValueChange={setSelectedSequestrationType}
+                    >
+                        <Picker.Item label="Select Practice Type" value={null} />
+                        {sequestrationTypes.map((type) => (
+                            <Picker.Item key={type.id} label={type.name} value={type.id} />
+                        ))}
+                    </Picker>
 
                     <TextInput
-                        placeholder="Practice value"
+                        placeholder="Enter value"
                         value={sequestrationValue}
                         onChangeText={setSequestrationValue}
                         style={styles.input}
                     />
 
-                    <Text style={styles.label}>Practice Type</Text>
-                    <Picker
-                        selectedValue={selectedSequestrationType}
-                        onValueChange={(itemValue) => setSelectedSequestrationType(itemValue)}
-                        style={styles.dropdown}
-                    >
-                        <Picker.Item label="Select Practice Type" value={null} />
-                        {sequestrationTypes.map((type) => (
-                            <Picker.Item
-                                key={type.id}
-                                label={type.name}
-                                value={type.id}
-                            />
-                        ))}
-                    </Picker>
-
                     <Pressable style={styles.addButton} onPress={submitSequestration}>
                         <Text style={styles.addText}>+ Record Sequestration</Text>
                     </Pressable>
-                </View>
-
-                {/* Net Impact */}
-                <View style={styles.card}>
-                    <Text style={styles.title}>🌍 Net Carbon Impact</Text>
-                    <Text style={styles.bigNumber}>
-                        {(netImpact ?? 0).toFixed(0)} kg CO₂e
-                    </Text>
-                    <Text style={styles.netLabel}>
-                        {netImpact < 0 ? "Net Carbon Source" : "Net Carbon Sink"}
-                    </Text>
                 </View>
 
             </ScrollView>
@@ -305,82 +332,50 @@ export default function CarbonEmissionAndSequestrationScreen() {
 }
 
 const styles = StyleSheet.create({
-
-    card:{
-        backgroundColor:"#fff",
-        padding:16,
-        borderRadius:12,
-        marginBottom:16
+    card: {
+        backgroundColor: "#fff",
+        padding: 16,
+        borderRadius: 12,
+        marginBottom: 16
     },
-
-    title:{
-        fontWeight:"700",
-        marginBottom:10,
-        fontSize:16
+    title: {
+        fontWeight: "700",
+        marginBottom: 10,
+        fontSize: 16
     },
-
-    label:{
-        marginTop:10,
-        fontWeight:"600"
+    bigNumber: {
+        fontSize: 22,
+        fontWeight: "700"
     },
-
-    row:{
-        flexDirection:"row",
-        justifyContent:"space-between"
+    subText: {
+        color: "#666",
+        marginBottom: 6
     },
-
-    bigNumber:{
-        fontSize:22,
-        fontWeight:"700",
-        marginBottom:10
+    input: {
+        borderWidth: 1,
+        borderColor: "#ddd",
+        padding: 10,
+        borderRadius: 8,
+        marginVertical: 10
     },
-
-    input:{
-        borderWidth:1,
-        borderColor:"#ddd",
-        padding:10,
-        borderRadius:8,
-        marginVertical:10
+    addButton: {
+        backgroundColor: "#2a7a31",
+        padding: 14,
+        borderRadius: 12,
+        marginTop: 12
     },
-
-    dropdown:{
-        backgroundColor:"#f9f9f9",
-        borderRadius:8
+    addText: {
+        color: "#fff",
+        textAlign: "center",
+        fontWeight: "600"
     },
-
-    picker:{
-        flex:1
+    netLabel: {
+        marginTop: 6,
+        color: "#555"
     },
-
-    addButton:{
-        backgroundColor:"#2a7a31",
-        padding:14,
-        borderRadius:12,
-        marginTop:12
-    },
-
-    addText:{
-        color:"#fff",
-        textAlign:"center",
-        fontWeight:"600"
-    },
-
-    netLabel:{
-        marginTop:6,
-        color:"#555"
-    },
-
-    instructionCard:{
-        backgroundColor:"#e6f4ea",
-        padding:16,
-        borderRadius:12,
-        marginBottom:16
-    },
-
-    instructionText:{
-        color:"#555",
-        fontSize:14,
-        lineHeight:20
+    infoText: {
+        marginTop: 10,
+        color: "#666",
+        lineHeight: 18
     }
-
 });

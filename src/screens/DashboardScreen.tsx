@@ -8,9 +8,10 @@ import { AuthService } from "../services/auth";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/type";
 import { useNavigation } from "@react-navigation/native";
+import * as Location from "expo-location";
 
 const API_BASE_URL =
-    process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://164.92.206.164:5020";
+    process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://62.12.113.25";
 
 // Quick actions mapped to exact screens
 const quickActions: {
@@ -35,7 +36,7 @@ export default function DashboardScreen() {
     const [stats, setStats] = useState<any | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const farmerId = AuthService.getCurrentFarmerId() ?? 0; // must be number
+    const farmerId = AuthService.getCurrentFarmerId() ?? 0;
     const farmerName = AuthService.getCurrentFarmerName() ?? "Farmer";
 
     const recentActivities = useMemo(
@@ -47,30 +48,105 @@ export default function DashboardScreen() {
         []
     );
 
-    useEffect(() => {
-        fetchDashboard();
-    }, []);
-
+    // Fetch farmer dashboard stats from backend
     const fetchDashboard = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/dashboard/${farmerId}`);
             const data = await response.json();
 
             setStats(data.stats ?? {});
-
-            if (data.weather && data.weather.length > 0) {
-                setWeather(data.weather[0]);
-            } else {
-                setWeather(null);
-            }
         } catch (error) {
             console.log("Dashboard fetch error:", error);
             setStats({});
-            setWeather(null);
-        } finally {
-            setLoading(false);
         }
     };
+
+    // Fetch weather from Open-Meteo using latitude & longitude
+    const fetchWeather = async (latitude: number, longitude: number) => {
+        try {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=relativehumidity_2m&current_weather=true`;
+            const response = await fetch(url);
+            const data = await response.json();
+
+            if (data?.current_weather) {
+                // Map weather code to simple condition text
+                const weatherCodeMap: Record<number, string> = {
+                    0: "Clear",
+                    1: "Mainly clear",
+                    2: "Partly cloudy",
+                    3: "Overcast",
+                    61: "Rain",
+                    63: "Rain",
+                    65: "Rain",
+                    71: "Snow",
+                    73: "Snow",
+                    75: "Snow",
+                    80: "Showers",
+                    81: "Showers",
+                    82: "Showers",
+                };
+
+                setWeather({
+                    temperature: data.current_weather.temperature,
+                    wind_speed: data.current_weather.windspeed,
+                    humidity: data.hourly?.relativehumidity_2m?.[0] ?? "--",
+                    condition: weatherCodeMap[data.current_weather.weathercode] ?? "Unavailable",
+                    county_name: "Your Location",
+                });
+            }
+        } catch (error) {
+            console.error("Weather fetch error:", error);
+            setWeather({
+                temperature: "--",
+                wind_speed: "--",
+                humidity: "--",
+                condition: "Unavailable",
+                county_name: "Unknown",
+            });
+        }
+    };
+
+    // Main effect to load dashboard stats and weather
+    useEffect(() => {
+        const loadDashboard = async () => {
+            setLoading(true);
+
+            await fetchDashboard();
+
+            try {
+                const { status } = await Location.requestForegroundPermissionsAsync();
+                if (status !== "granted") {
+                    console.warn("Location permission denied, using default weather state");
+                    setWeather({
+                        temperature: "--",
+                        wind_speed: "--",
+                        humidity: "--",
+                        condition: "Unavailable",
+                        county_name: "Unknown",
+                    });
+                    return;
+                }
+
+                const location = await Location.getCurrentPositionAsync({});
+                const { latitude, longitude } = location.coords;
+
+                await fetchWeather(latitude, longitude);
+            } catch (error) {
+                console.error("Location error:", error);
+                setWeather({
+                    temperature: "--",
+                    wind_speed: "--",
+                    humidity: "--",
+                    condition: "Unavailable",
+                    county_name: "Unknown",
+                });
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadDashboard();
+    }, []);
 
     if (loading) {
         return (
@@ -97,9 +173,7 @@ export default function DashboardScreen() {
                 <Text style={styles.cardTitle}>
                     Weather – {weather?.county_name ?? "Your Location"}
                 </Text>
-                <Text style={styles.weatherCondition}>
-                    🌤 {weather?.condition ?? "Unavailable"}
-                </Text>
+                <Text style={styles.weatherCondition}>🌤 {weather?.condition ?? "Unavailable"}</Text>
                 <View style={styles.weatherRow}>
                     <Text>🌡 {weather?.temperature ?? "--"}°C</Text>
                     <Text>💧 {weather?.humidity ?? "--"}%</Text>
@@ -112,9 +186,7 @@ export default function DashboardScreen() {
                 <View style={styles.statsContainer}>
                     <View style={styles.statCard}>
                         <Text style={styles.statIcon}>🌾</Text>
-                        <Text style={styles.statValue}>
-                            {(stats?.average_yield ?? 0).toFixed(1)} kg
-                        </Text>
+                        <Text style={styles.statValue}>{(stats?.average_yield ?? 0).toFixed(1)} kg</Text>
                         <Text style={styles.statLabel}>Average Yield</Text>
                     </View>
 
@@ -166,6 +238,7 @@ export default function DashboardScreen() {
     );
 }
 
+// Styles remain unchanged
 const styles = StyleSheet.create({
     weatherCard: {
         backgroundColor: "#ffffff",
